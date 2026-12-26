@@ -1,0 +1,195 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tomato
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tomato_dev_pass}
+      POSTGRES_DB: tomato
+    ports:
+      - "${POSTGRES_HOST_PORT:-5439}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tomato -d tomato"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    ports:
+      - "${REDIS_HOST_PORT:-6379}:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE_PKG: "@tomato/gateway"
+        SERVICE_DIR: "services/gateway"
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://tomato:${POSTGRES_PASSWORD:-tomato_dev_pass}@postgres:5432/tomato
+      REDIS_URL: redis://redis:6379
+      GATEWAY_PORT: 3001
+      ENABLE_EVAL_HOOKS: ${ENABLE_EVAL_HOOKS:-true}
+      ENABLE_MOCK_PROVIDERS: ${ENABLE_MOCK_PROVIDERS:-false}
+    ports:
+      - "${GATEWAY_HOST_PORT:-3003}:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  control-plane:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE_PKG: "@tomato/control-plane"
+        SERVICE_DIR: "services/control-plane"
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://tomato:${POSTGRES_PASSWORD:-tomato_dev_pass}@postgres:5432/tomato
+      REDIS_URL: redis://redis:6379
+      CONTROL_PLANE_PORT: 3002
+      GATEWAY_URL: http://gateway:3001
+      REFUND_AGENT_URL: http://refund-agent:3003
+      MCP_SERVER_URL: http://mcp-server:3004
+    ports:
+      - "3002:3002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      gateway:
+        condition: service_started
+
+  trace-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE_PKG: "@tomato/trace-worker"
+        SERVICE_DIR: "services/trace-worker"
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://tomato:${POSTGRES_PASSWORD:-tomato_dev_pass}@postgres:5432/tomato
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  eval-runner:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE_PKG: "@tomato/eval-runner"
+        SERVICE_DIR: "services/eval-runner"
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://tomato:${POSTGRES_PASSWORD:-tomato_dev_pass}@postgres:5432/tomato
+      REDIS_URL: redis://redis:6379
+      GATEWAY_URL: http://gateway:3001
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      gateway:
+        condition: service_started
+
+  refund-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE_PKG: "@tomato/refund-agent"
+        SERVICE_DIR: "services/refund-agent"
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://tomato:${POSTGRES_PASSWORD:-tomato_dev_pass}@postgres:5432/tomato
+      GATEWAY_URL: http://gateway:3001
+      REFUND_AGENT_PORT: 3003
+    ports:
+      - "${REFUND_AGENT_HOST_PORT:-3005}:3003"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      gateway:
+        condition: service_started
+
+  mcp-server:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE_PKG: "@tomato/mcp-server"
+        SERVICE_DIR: "services/mcp-server"
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://tomato:${POSTGRES_PASSWORD:-tomato_dev_pass}@postgres:5432/tomato
+      GATEWAY_URL: http://gateway:3001
+      MCP_SERVER_PORT: 3004
+    ports:
+      - "3004:3004"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      gateway:
+        condition: service_started
+
+  admin-ui:
+    build:
+      context: .
+      dockerfile: apps/admin-ui/Dockerfile
+    restart: unless-stopped
+    environment:
+      GATEWAY_UPSTREAM: http://gateway:3001
+      CONTROL_PLANE_UPSTREAM: http://control-plane:3002
+      REFUND_AGENT_UPSTREAM: http://refund-agent:3003
+      MCP_UPSTREAM: http://mcp-server:3004
+    ports:
+      - "${ADMIN_UI_HOST_PORT:-8083}:80"
+    depends_on:
+      - gateway
+      - control-plane
+      - refund-agent
+      - mcp-server
+
+volumes:
+  pgdata:
+  redisdata:

@@ -1,0 +1,147 @@
+# Render Blueprint — Tomato AI Platform (multi-service deployment)
+# Note: Use a Postgres instance with pgvector (e.g., Render Postgres, Supabase, or Neon)
+# and a Redis instance (Render Key Value or Upstash). Set secret env vars in dashboard.
+
+services:
+  - type: web
+    name: tomato-gateway
+    runtime: docker
+    dockerfilePath: ./Dockerfile.service
+    dockerContext: .
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ENABLE_EVAL_HOOKS
+        value: "true"
+      - key: GATEWAY_PORT
+        value: "10000"
+      - key: PORT
+        value: "10000"
+    dockerBuildArgs:
+      - key: SERVICE_PKG
+        value: "@tomato/gateway"
+      - key: SERVICE_DIR
+        value: "services/gateway"
+    healthCheckPath: /health
+
+  - type: web
+    name: tomato-control-plane
+    runtime: docker
+    dockerfilePath: ./Dockerfile.service
+    dockerContext: .
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: GATEWAY_URL
+        sync: false
+      - key: REFUND_AGENT_URL
+        sync: false
+      - key: MCP_SERVER_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CONTROL_PLANE_PORT
+        value: "10000"
+    dockerBuildArgs:
+      - key: SERVICE_PKG
+        value: "@tomato/control-plane"
+      - key: SERVICE_DIR
+        value: "services/control-plane"
+    healthCheckPath: /health
+
+  - type: worker
+    name: tomato-trace-worker
+    runtime: docker
+    dockerfilePath: ./Dockerfile.service
+    dockerContext: .
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+    dockerBuildArgs:
+      - key: SERVICE_PKG
+        value: "@tomato/trace-worker"
+      - key: SERVICE_DIR
+        value: "services/trace-worker"
+
+  - type: worker
+    name: tomato-eval-runner
+    runtime: docker
+    dockerfilePath: ./Dockerfile.service
+    dockerContext: .
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: GATEWAY_URL
+        sync: false
+    dockerBuildArgs:
+      - key: SERVICE_PKG
+        value: "@tomato/eval-runner"
+      - key: SERVICE_DIR
+        value: "services/eval-runner"
+
+  - type: web
+    name: tomato-refund-agent
+    runtime: docker
+    dockerfilePath: ./Dockerfile.service
+    dockerContext: .
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: GATEWAY_URL
+        sync: false
+      - key: REFUND_AGENT_API_KEY
+        sync: false
+      - key: REFUND_AGENT_PORT
+        value: "10000"
+    dockerBuildArgs:
+      - key: SERVICE_PKG
+        value: "@tomato/refund-agent"
+      - key: SERVICE_DIR
+        value: "services/refund-agent"
+    healthCheckPath: /health
+
+  - type: web
+    name: tomato-mcp-server
+    runtime: docker
+    dockerfilePath: ./Dockerfile.service
+    dockerContext: .
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: GATEWAY_URL
+        sync: false
+      - key: MCP_SERVER_PORT
+        value: "10000"
+    dockerBuildArgs:
+      - key: SERVICE_PKG
+        value: "@tomato/mcp-server"
+      - key: SERVICE_DIR
+        value: "services/mcp-server"
+    healthCheckPath: /health
+
+  - type: web
+    name: tomato-admin-ui
+    runtime: docker
+    dockerfilePath: ./apps/admin-ui/Dockerfile
+    dockerContext: .
+    envVars:
+      - key: GATEWAY_UPSTREAM
+        sync: false
+      - key: CONTROL_PLANE_UPSTREAM
+        sync: false
+      - key: REFUND_AGENT_UPSTREAM
+        sync: false
+      - key: MCP_UPSTREAM
+        sync: false

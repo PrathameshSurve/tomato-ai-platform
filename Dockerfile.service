@@ -1,0 +1,38 @@
+# syntax=docker/dockerfile:1
+FROM node:20-alpine AS builder
+WORKDIR /app
+
+ARG SERVICE_PKG
+ENV SERVICE_PKG=${SERVICE_PKG}
+
+COPY package.json tsconfig.base.json ./
+COPY packages/shared/package.json packages/shared/tsconfig.json ./packages/shared/
+COPY services/gateway/package.json services/gateway/tsconfig.json ./services/gateway/
+COPY services/control-plane/package.json services/control-plane/tsconfig.json ./services/control-plane/
+COPY services/trace-worker/package.json services/trace-worker/tsconfig.json ./services/trace-worker/
+COPY services/eval-runner/package.json services/eval-runner/tsconfig.json ./services/eval-runner/
+COPY services/refund-agent/package.json services/refund-agent/tsconfig.json ./services/refund-agent/
+COPY services/mcp-server/package.json services/mcp-server/tsconfig.json ./services/mcp-server/
+COPY apps/admin-ui/package.json ./apps/admin-ui/
+
+RUN npm install
+
+COPY packages ./packages
+COPY services ./services
+COPY scripts ./scripts
+
+RUN npm run build -w @tomato/shared && npm run build -w ${SERVICE_PKG}
+
+FROM node:20-alpine AS runner
+WORKDIR /app
+ARG SERVICE_DIR
+ENV NODE_ENV=production
+ENV SERVICE_DIR=${SERVICE_DIR}
+
+COPY --from=builder /app/package.json ./
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/packages/shared ./packages/shared
+COPY --from=builder /app/${SERVICE_DIR} ./${SERVICE_DIR}
+COPY --from=builder /app/scripts ./scripts
+
+CMD ["sh", "-c", "node ${SERVICE_DIR}/dist/index.js"]

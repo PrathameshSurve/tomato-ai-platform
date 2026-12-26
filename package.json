@@ -1,0 +1,32 @@
+{
+  "name": "tomato-ai-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tomato AI Platform - OpenAI-compatible LLM gateway, control plane, async trace pipeline, eval runner, refund agent, MCP server, and admin UI",
+  "workspaces": [
+    "packages/*",
+    "services/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w @tomato/shared && npm run build --workspaces --if-present",
+    "build:shared": "npm run build -w @tomato/shared",
+    "build:services": "npm run build -w @tomato/shared && npm run build -w @tomato/gateway -w @tomato/control-plane -w @tomato/trace-worker -w @tomato/eval-runner -w @tomato/refund-agent -w @tomato/mcp-server",
+    "build:ui": "npm run build -w @tomato/admin-ui",
+    "typecheck": "npm run build -w @tomato/shared && npm run typecheck --workspaces --if-present",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "seed": "tsx scripts/seed.ts",
+    "load-test": "tsx scripts/load-test.ts",
+    "verify:e2e": "tsx scripts/verify-e2e.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.10",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
