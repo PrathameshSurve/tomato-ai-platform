@@ -80,10 +80,11 @@ export class GeminiAdapter implements ProviderAdapter {
         .map((m) => m.name!.replace(/^models\//, ''));
 
       const preferred =
+        eligible.find((n) => n === 'gemini-flash-lite-latest') ??
+        eligible.find((n) => /flash-lite/i.test(n)) ??
         eligible.find((n) => n === 'gemini-flash-latest') ??
-        eligible.find((n) => /flash/i.test(n) && !/lite|preview|exp|8b/i.test(n)) ??
+        eligible.find((n) => /flash/i.test(n) && !/preview|exp|pro/i.test(n)) ??
         eligible.find((n) => /flash/i.test(n)) ??
-        eligible.find((n) => /gemini/i.test(n)) ??
         eligible[0] ??
         null;
 
@@ -242,17 +243,20 @@ export class GeminiAdapter implements ProviderAdapter {
       signal: AbortSignal.timeout(timeoutMs),
     });
 
-    if (res.status === 404) {
-      const discovered = await this.discoverFlashModel();
-      if (discovered && discovered !== targetModel) {
-        this.modelFallbackMap.set(model, discovered);
-        targetModel = discovered;
+    if (res.status === 404 || res.status === 503 || res.status === 429) {
+      const altModel =
+        targetModel === 'gemini-flash-lite-latest'
+          ? await this.discoverFlashModel()
+          : 'gemini-flash-lite-latest';
+      if (altModel && altModel !== targetModel) {
+        if (res.status === 404) this.modelFallbackMap.set(model, altModel);
+        targetModel = altModel;
         url = `${this.baseUrl}/models/${encodeURIComponent(targetModel)}:generateContent?key=${encodeURIComponent(this.apiKey)}`;
         res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: bodyJson,
-          signal: AbortSignal.timeout(timeoutMs),
+          signal: AbortSignal.timeout(Math.min(timeoutMs, 12_000)),
         });
       }
     }
@@ -321,17 +325,20 @@ export class GeminiAdapter implements ProviderAdapter {
       signal: AbortSignal.timeout(timeoutMs),
     });
 
-    if (res.status === 404) {
-      const discovered = await this.discoverFlashModel();
-      if (discovered && discovered !== targetModel) {
-        this.modelFallbackMap.set(model, discovered);
-        targetModel = discovered;
+    if (res.status === 404 || res.status === 503 || res.status === 429) {
+      const altModel =
+        targetModel === 'gemini-flash-lite-latest'
+          ? await this.discoverFlashModel()
+          : 'gemini-flash-lite-latest';
+      if (altModel && altModel !== targetModel) {
+        if (res.status === 404) this.modelFallbackMap.set(model, altModel);
+        targetModel = altModel;
         url = `${this.baseUrl}/models/${encodeURIComponent(targetModel)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(this.apiKey)}`;
         res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
           body: bodyJson,
-          signal: AbortSignal.timeout(timeoutMs),
+          signal: AbortSignal.timeout(Math.min(timeoutMs, 12_000)),
         });
       }
     }

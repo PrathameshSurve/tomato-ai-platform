@@ -1258,13 +1258,16 @@ export async function buildGatewayServer() {
     let winnerResponse: ChatCompletionResponse | null = null;
     let winnerProvider = '';
     let winnerModel = '';
+    const failedProvidersThisReq = new Set<string>();
 
     for (const candidate of candidates) {
+      if (failedProvidersThisReq.has(candidate.provider)) continue;
       const adapter = providers.get(candidate.provider);
       if (!adapter) continue;
 
       if (chaosFailedProviders.has(candidate.provider.toLowerCase())) {
         fallbackFrom.push(`${candidate.provider}(chaos)`);
+        failedProvidersThisReq.add(candidate.provider);
         lastError = new ProviderError(
           `Simulated chaos failure for provider '${candidate.provider}'`,
           candidate.provider,
@@ -1278,10 +1281,15 @@ export async function buildGatewayServer() {
       const cb = breakers.get(candidate.provider, candidate.baselineLatencyMs);
       if (!cb.canExecute()) {
         fallbackFrom.push(`${candidate.provider}(circuit_open)`);
+        failedProvidersThisReq.add(candidate.provider);
         continue;
       }
 
-      for (let attempt = 0; attempt <= config.providerMaxRetries; attempt++) {
+      const maxAttempts = candidates.some((c) => c.provider !== candidate.provider && !chaosFailedProviders.has(c.provider.toLowerCase()))
+        ? Math.min(1, config.providerMaxRetries)
+        : config.providerMaxRetries;
+
+      for (let attempt = 0; attempt <= maxAttempts; attempt++) {
         if (attempt > 0) {
           retryCount += 1;
           const backoff = Math.min(800, 80 * 2 ** (attempt - 1)) + Math.random() * 40;
@@ -1300,8 +1308,11 @@ export async function buildGatewayServer() {
         } catch (err) {
           lastError = err as Error;
           const isRetryable = err instanceof ProviderError ? err.retryable : true;
-          if (!isRetryable || attempt >= config.providerMaxRetries) {
-            if (isRetryable) cb.recordFailure();
+          if (!isRetryable || attempt >= maxAttempts) {
+            if (isRetryable) {
+              cb.recordFailure();
+              failedProvidersThisReq.add(candidate.provider);
+            }
             fallbackFrom.push(`${candidate.provider}(${err instanceof ProviderError ? err.statusCode : 'err'})`);
             break;
           }
