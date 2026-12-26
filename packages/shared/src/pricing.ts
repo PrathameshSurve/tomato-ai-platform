@@ -3,29 +3,17 @@ import type { ModelSpec, RoutingPolicy } from './types.js';
 
 export const MODEL_CATALOG: ModelSpec[] = [
   {
-    id: 'gemini-2.5-flash',
+    id: 'gemini-flash-latest',
     provider: 'gemini',
-    inputCostUsdPer1M: 0.15,
-    outputCostUsdPer1M: 0.6,
+    inputCostUsdPer1M: 0.1,
+    outputCostUsdPer1M: 0.4,
     qualityTier: 8,
     baselineLatencyMs: 360,
     contextWindow: 1_000_000,
     supportsTools: true,
     supportsJsonSchema: true,
     supportsStreaming: true,
-    aliases: ['gemini-flash', 'gemini-2.0-flash-exp'],
-  },
-  {
-    id: 'gemini-2.0-flash',
-    provider: 'gemini',
-    inputCostUsdPer1M: 0.1,
-    outputCostUsdPer1M: 0.4,
-    qualityTier: 7,
-    baselineLatencyMs: 380,
-    contextWindow: 1_000_000,
-    supportsTools: true,
-    supportsJsonSchema: true,
-    supportsStreaming: true,
+    aliases: ['gemini-flash', 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-exp'],
   },
   {
     id: 'openai/gpt-oss-20b',
@@ -54,7 +42,7 @@ export const MODEL_CATALOG: ModelSpec[] = [
     aliases: ['gpt-4.1-mini'],
   },
   {
-    id: 'gemini-2.5-pro',
+    id: 'gemini-pro-latest',
     provider: 'gemini',
     inputCostUsdPer1M: 1.25,
     outputCostUsdPer1M: 10.0,
@@ -64,7 +52,7 @@ export const MODEL_CATALOG: ModelSpec[] = [
     supportsTools: true,
     supportsJsonSchema: true,
     supportsStreaming: true,
-    aliases: ['gemini-1.5-pro', 'gemini-pro'],
+    aliases: ['gemini-2.5-pro', 'gemini-1.5-pro', 'gemini-pro'],
   },
   {
     id: 'gpt-4o',

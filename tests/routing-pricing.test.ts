@@ -9,7 +9,7 @@ describe('Routing & INR pricing', () => {
       enabledProviders: ['openai', 'gemini'],
     });
     expect(candidates[0].provider).toBe('gemini');
-    expect(candidates[0].id).toBe('gemini-2.0-flash');
+    expect(candidates[0].id).toBe('gemini-flash-latest');
     expect(candidates[1].provider).toBe('openai');
   });
 

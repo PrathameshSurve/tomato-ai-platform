@@ -1235,7 +1235,7 @@ export async function buildGatewayServer() {
             }
             const isRetryable = err instanceof ProviderError ? err.retryable : true;
             if (!isRetryable || attempt >= config.providerMaxRetries) {
-              cb.recordFailure();
+              if (isRetryable) cb.recordFailure();
               fallbackFrom.push(`${candidate.provider}(${err instanceof ProviderError ? err.statusCode : 'err'})`);
               break;
             }
@@ -1301,7 +1301,7 @@ export async function buildGatewayServer() {
           lastError = err as Error;
           const isRetryable = err instanceof ProviderError ? err.retryable : true;
           if (!isRetryable || attempt >= config.providerMaxRetries) {
-            cb.recordFailure();
+            if (isRetryable) cb.recordFailure();
             fallbackFrom.push(`${candidate.provider}(${err instanceof ProviderError ? err.statusCode : 'err'})`);
             break;
           }

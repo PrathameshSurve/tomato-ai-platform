@@ -51,11 +51,48 @@ interface GeminiResponse {
 export class GeminiAdapter implements ProviderAdapter {
   public readonly name = 'gemini';
   public readonly isMock = false;
+  private discoveredFlashModel: string | null = null;
+  private readonly modelFallbackMap = new Map<string, string>();
 
   constructor(
     private readonly baseUrl: string,
     private readonly apiKey: string
   ) {}
+
+  private async discoverFlashModel(): Promise<string | null> {
+    if (this.discoveredFlashModel) return this.discoveredFlashModel;
+    try {
+      const res = await fetch(
+        `${this.baseUrl}/models?key=${encodeURIComponent(this.apiKey)}`,
+        { signal: AbortSignal.timeout(5000) }
+      );
+      if (!res.ok) return null;
+      const data = (await res.json()) as {
+        models?: Array<{ name?: string; supportedGenerationMethods?: string[] }>;
+      };
+      const eligible = (data.models ?? [])
+        .filter(
+          (m) =>
+            m.name &&
+            m.supportedGenerationMethods?.includes('generateContent') &&
+            !/embedding|imagen|veo|tts|audio|live|aqa|learnlm/i.test(m.name)
+        )
+        .map((m) => m.name!.replace(/^models\//, ''));
+
+      const preferred =
+        eligible.find((n) => n === 'gemini-flash-latest') ??
+        eligible.find((n) => /flash/i.test(n) && !/lite|preview|exp|8b/i.test(n)) ??
+        eligible.find((n) => /flash/i.test(n)) ??
+        eligible.find((n) => /gemini/i.test(n)) ??
+        eligible[0] ??
+        null;
+
+      if (preferred) this.discoveredFlashModel = preferred;
+      return preferred;
+    } catch {
+      return null;
+    }
+  }
 
   private buildBody(req: ChatCompletionRequest): Record<string, unknown> {
     const systemParts: Array<{ text: string }> = [];
@@ -195,13 +232,30 @@ export class GeminiAdapter implements ProviderAdapter {
     model: string,
     timeoutMs: number
   ): Promise<ChatCompletionResponse> {
-    const url = `${this.baseUrl}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(this.apiKey)}`;
-    const res = await fetch(url, {
+    let targetModel = this.modelFallbackMap.get(model) ?? model;
+    let url = `${this.baseUrl}/models/${encodeURIComponent(targetModel)}:generateContent?key=${encodeURIComponent(this.apiKey)}`;
+    const bodyJson = JSON.stringify(this.buildBody(req));
+    let res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(this.buildBody(req)),
+      body: bodyJson,
       signal: AbortSignal.timeout(timeoutMs),
     });
+
+    if (res.status === 404) {
+      const discovered = await this.discoverFlashModel();
+      if (discovered && discovered !== targetModel) {
+        this.modelFallbackMap.set(model, discovered);
+        targetModel = discovered;
+        url = `${this.baseUrl}/models/${encodeURIComponent(targetModel)}:generateContent?key=${encodeURIComponent(this.apiKey)}`;
+        res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: bodyJson,
+          signal: AbortSignal.timeout(timeoutMs),
+        });
+      }
+    }
 
     if (!res.ok) throw await this.toProviderError(res);
 
@@ -257,13 +311,30 @@ export class GeminiAdapter implements ProviderAdapter {
     model: string,
     timeoutMs: number
   ): AsyncGenerator<ChatCompletionChunk, void, unknown> {
-    const url = `${this.baseUrl}/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(this.apiKey)}`;
-    const res = await fetch(url, {
+    let targetModel = this.modelFallbackMap.get(model) ?? model;
+    let url = `${this.baseUrl}/models/${encodeURIComponent(targetModel)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(this.apiKey)}`;
+    const bodyJson = JSON.stringify(this.buildBody(req));
+    let res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-      body: JSON.stringify(this.buildBody(req)),
+      body: bodyJson,
       signal: AbortSignal.timeout(timeoutMs),
     });
+
+    if (res.status === 404) {
+      const discovered = await this.discoverFlashModel();
+      if (discovered && discovered !== targetModel) {
+        this.modelFallbackMap.set(model, discovered);
+        targetModel = discovered;
+        url = `${this.baseUrl}/models/${encodeURIComponent(targetModel)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(this.apiKey)}`;
+        res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+          body: bodyJson,
+          signal: AbortSignal.timeout(timeoutMs),
+        });
+      }
+    }
 
     if (!res.ok || !res.body) throw await this.toProviderError(res);
 
