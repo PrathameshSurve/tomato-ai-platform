@@ -3,6 +3,19 @@ import type { ModelSpec, RoutingPolicy } from './types.js';
 
 export const MODEL_CATALOG: ModelSpec[] = [
   {
+    id: 'gemini-2.5-flash',
+    provider: 'gemini',
+    inputCostUsdPer1M: 0.15,
+    outputCostUsdPer1M: 0.6,
+    qualityTier: 8,
+    baselineLatencyMs: 360,
+    contextWindow: 1_000_000,
+    supportsTools: true,
+    supportsJsonSchema: true,
+    supportsStreaming: true,
+    aliases: ['gemini-flash', 'gemini-2.0-flash-exp'],
+  },
+  {
     id: 'gemini-2.0-flash',
     provider: 'gemini',
     inputCostUsdPer1M: 0.1,
@@ -13,7 +26,19 @@ export const MODEL_CATALOG: ModelSpec[] = [
     supportsTools: true,
     supportsJsonSchema: true,
     supportsStreaming: true,
-    aliases: ['gemini-flash', 'gemini-2.0-flash-exp'],
+  },
+  {
+    id: 'openai/gpt-oss-20b',
+    provider: 'groq',
+    inputCostUsdPer1M: 0.1,
+    outputCostUsdPer1M: 0.3,
+    qualityTier: 8,
+    baselineLatencyMs: 180,
+    contextWindow: 128_000,
+    supportsTools: true,
+    supportsJsonSchema: true,
+    supportsStreaming: true,
+    aliases: ['gpt-oss-20b', 'groq-fast'],
   },
   {
     id: 'gpt-4o-mini',

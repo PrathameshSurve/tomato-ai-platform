@@ -6,15 +6,15 @@ let _pgvectorAvailable: boolean | null = null;
 
 export function getPool(): Pool {
   if (!_pool) {
+    const needsSsl =
+      process.env.DATABASE_SSL === 'true' ||
+      /sslmode=require|neon\.tech|supabase\.co|render\.com/i.test(config.databaseUrl);
     _pool = new Pool({
       connectionString: config.databaseUrl,
-      max: 20,
+      max: 15,
       idleTimeoutMillis: 30_000,
-      connectionTimeoutMillis: 10_000,
-      ssl:
-        process.env.DATABASE_SSL === 'true'
-          ? { rejectUnauthorized: false }
-          : undefined,
+      connectionTimeoutMillis: 15_000,
+      ssl: needsSsl ? { rejectUnauthorized: false } : undefined,
     });
   }
   return _pool;

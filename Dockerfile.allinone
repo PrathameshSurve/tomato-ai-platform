@@ -1,0 +1,57 @@
+# syntax=docker/dockerfile:1
+# All-in-one free-tier container (runs nginx edge proxy + embedded Redis + all 6 Tomato Node services)
+# Designed for Render Free Web Service (512 MB RAM, 750 free hrs/mo) backed by Neon Postgres (pgvector).
+
+FROM node:20-alpine AS ui-builder
+WORKDIR /ui
+COPY apps/admin-ui/package.json ./
+RUN npm install --no-audit --no-fund
+COPY apps/admin-ui ./
+RUN npm run build
+
+FROM node:20-alpine AS svc-builder
+WORKDIR /app
+COPY package.json tsconfig.base.json ./
+COPY packages/shared/package.json packages/shared/tsconfig.json ./packages/shared/
+COPY services/gateway/package.json services/gateway/tsconfig.json ./services/gateway/
+COPY services/control-plane/package.json services/control-plane/tsconfig.json ./services/control-plane/
+COPY services/trace-worker/package.json services/trace-worker/tsconfig.json ./services/trace-worker/
+COPY services/eval-runner/package.json services/eval-runner/tsconfig.json ./services/eval-runner/
+COPY services/refund-agent/package.json services/refund-agent/tsconfig.json ./services/refund-agent/
+COPY services/mcp-server/package.json services/mcp-server/tsconfig.json ./services/mcp-server/
+COPY apps/admin-ui/package.json ./apps/admin-ui/
+
+RUN npm install --no-audit --no-fund
+
+COPY packages ./packages
+COPY services ./services
+COPY scripts ./scripts
+
+RUN npm run build -w @tomato/shared \
+ && npm run build -w @tomato/gateway \
+ && npm run build -w @tomato/control-plane \
+ && npm run build -w @tomato/trace-worker \
+ && npm run build -w @tomato/eval-runner \
+ && npm run build -w @tomato/refund-agent \
+ && npm run build -w @tomato/mcp-server
+
+FROM node:20-alpine AS runner
+RUN apk add --no-cache nginx redis gettext
+
+WORKDIR /app
+ENV NODE_ENV=production
+ENV PORT=10000
+
+COPY --from=svc-builder /app/package.json ./
+COPY --from=svc-builder /app/node_modules ./node_modules
+COPY --from=svc-builder /app/packages/shared ./packages/shared
+COPY --from=svc-builder /app/services ./services
+COPY --from=svc-builder /app/scripts ./scripts
+COPY --from=ui-builder /ui/dist /usr/share/nginx/html
+COPY apps/admin-ui/nginx.allinone.conf.template /etc/nginx/templates/allinone.conf.template
+
+RUN mkdir -p /etc/nginx/http.d /run/nginx \
+ && chmod +x /app/scripts/start-allinone.sh
+
+EXPOSE 10000
+CMD ["/app/scripts/start-allinone.sh"]
