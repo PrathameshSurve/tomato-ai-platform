@@ -2,14 +2,14 @@
 set -e
 
 export PORT="${PORT:-10000}"
-export GATEWAY_PORT=3001
-export CONTROL_PLANE_PORT=3002
-export REFUND_AGENT_PORT=3003
-export MCP_SERVER_PORT=3004
-export GATEWAY_URL="http://127.0.0.1:3001"
-export CONTROL_PLANE_URL="http://127.0.0.1:3002"
-export REFUND_AGENT_URL="http://127.0.0.1:3003"
-export MCP_SERVER_URL="http://127.0.0.1:3004"
+export GATEWAY_PORT=3003
+export CONTROL_PLANE_PORT=3012
+export REFUND_AGENT_PORT=3015
+export MCP_SERVER_PORT=3014
+export GATEWAY_URL="http://127.0.0.1:3003"
+export CONTROL_PLANE_URL="http://127.0.0.1:3012"
+export REFUND_AGENT_URL="http://127.0.0.1:3015"
+export MCP_SERVER_URL="http://127.0.0.1:3014"
 
 # Use embedded Redis if REDIS_URL is not externally provided
 if [ -z "${REDIS_URL}" ]; then
@@ -32,9 +32,9 @@ NODE_OPTIONS="--max-old-space-size=48" node services/eval-runner/dist/index.js &
 NODE_OPTIONS="--max-old-space-size=48" node services/refund-agent/dist/index.js &
 NODE_OPTIONS="--max-old-space-size=56" node services/mcp-server/dist/index.js &
 
-# Wait for gateway :3001 before opening edge proxy
+# Wait for gateway :3003 before opening edge proxy
 for i in $(seq 1 20); do
-  if wget -qO- http://127.0.0.1:3001/health >/dev/null 2>&1; then
+  if wget -qO- http://127.0.0.1:3003/health >/dev/null 2>&1; then
     break
   fi
   sleep 1

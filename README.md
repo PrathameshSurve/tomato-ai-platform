@@ -8,14 +8,14 @@ An **OpenAI-compatible multi-service LLM gateway, control plane, async trace pip
 
 | Service | Port | Tech | Responsibility |
 |---|---|---|---|
-| **gateway** | `:3001` | Fastify + TypeScript | Hot-path OpenAI-compatible API (`POST /v1/chat/completions`), SSE streaming, tool calls, routing policies, circuit breakers, chaos hook, RPM/budget limits, L1+L2 semantic cache, EN+HI PII redaction, blocked topics, JSON-schema repair, shadow traffic, A/B routing |
-| **control-plane** | `:3002` | Fastify + TypeScript | Auth (JWT), teams, API keys, budgets, routing/shadow/A-B policies, versioned prompt registry + zero-deploy promotion, eval orchestration, trace & analytics APIs |
+| **gateway** | `:3003` | Fastify + TypeScript | Hot-path OpenAI-compatible API (`POST /v1/chat/completions`), SSE streaming, tool calls, routing policies, circuit breakers, chaos hook, RPM/budget limits, L1+L2 semantic cache, EN+HI PII redaction, blocked topics, JSON-schema repair, shadow traffic, A/B routing |
+| **control-plane** | `:3012` | Fastify + TypeScript | Auth (JWT), teams, API keys, budgets, routing/shadow/A-B policies, versioned prompt registry + zero-deploy promotion, eval orchestration, trace & analytics APIs |
 | **trace-worker** | worker | TypeScript | Consumes Redis Stream `tomato:traces` consumer group → batch-inserts into Postgres `traces` + updates `team_usage_monthly` spend ledger (never blocks gateway!) |
 | **eval-runner** | worker | TypeScript | Background eval jobs comparing prompt `v1 vs v2` across 2 models through the gateway on accuracy, latency, and cost (₹) |
-| **refund-agent** | `:3003` | Fastify + TypeScript | Reference app (M8): tool-calling refund agent over mock Postgres orders DB; talks to LLMs **exclusively** through the gateway |
-| **mcp-server** | `:3004` | MCP SDK (`@modelcontextprotocol/sdk`) | Bonus: exposes Tomato analytics/ops tools (`top_spending_teams`, `get_latency_metrics`, `get_provider_health`, etc.) via **Streamable HTTP (`/mcp`)** and **stdio** |
-| **admin-ui** | `:8080` (prod) / `:5173` (dev) | React + Vite + Tailwind + Recharts | Full Admin UI + reverse proxy exposing everything on a single origin |
-| **postgres** | `:5432` | `pgvector/pgvector:pg16` | Control plane, traces, evals, orders, and HNSW semantic cache |
+| **refund-agent** | `:3015` | Fastify + TypeScript | Reference app (M8): tool-calling refund agent over mock Postgres orders DB; talks to LLMs **exclusively** through the gateway |
+| **mcp-server** | `:3014` | MCP SDK (`@modelcontextprotocol/sdk`) | Bonus: exposes Tomato analytics/ops tools (`top_spending_teams`, `get_latency_metrics`, `get_provider_health`, etc.) via **Streamable HTTP (`/mcp`)** and **stdio** |
+| **admin-ui** | `:8083` (prod) / `:5173` (dev) | React + Vite + Tailwind + Recharts | Full Admin UI + reverse proxy exposing everything on a single origin |
+| **postgres** | `:5439` | `pgvector/pgvector:pg16` | Control plane, traces, evals, orders, and HNSW semantic cache |
 | **redis** | `:6379` | `redis:7-alpine` | Atomic Lua RPM limits, spend counters, L1 cache, key/prompt cache, Redis Streams |
 
 See [`ARCHITECTURE.md`](./ARCHITECTURE.md) for the full diagram, hot-path boundary, circuit breaker state machine, cache safety guarantees, data model, trade-offs, and 10× scaling analysis.

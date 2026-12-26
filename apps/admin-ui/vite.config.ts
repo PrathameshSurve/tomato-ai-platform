@@ -6,9 +6,9 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/api/eval': 'http://localhost:3001',
-      '/v1': 'http://localhost:3001',
-      '/api': 'http://localhost:3002',
+      '/api/eval': 'http://localhost:3003',
+      '/v1': 'http://localhost:3003',
+      '/api': 'http://localhost:3012',
     },
   },
 });

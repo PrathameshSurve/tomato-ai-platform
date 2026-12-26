@@ -74,7 +74,7 @@ services:
       REFUND_AGENT_URL: http://refund-agent:3003
       MCP_SERVER_URL: http://mcp-server:3004
     ports:
-      - "3002:3002"
+      - "${CONTROL_PLANE_HOST_PORT:-3012}:3002"
     depends_on:
       postgres:
         condition: service_healthy
@@ -142,7 +142,7 @@ services:
       GATEWAY_URL: http://gateway:3001
       REFUND_AGENT_PORT: 3003
     ports:
-      - "${REFUND_AGENT_HOST_PORT:-3005}:3003"
+      - "${REFUND_AGENT_HOST_PORT:-3015}:3003"
     depends_on:
       postgres:
         condition: service_healthy
@@ -165,7 +165,7 @@ services:
       GATEWAY_URL: http://gateway:3001
       MCP_SERVER_PORT: 3004
     ports:
-      - "3004:3004"
+      - "${MCP_SERVER_HOST_PORT:-3014}:3004"
     depends_on:
       postgres:
         condition: service_healthy

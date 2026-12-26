@@ -1,9 +1,9 @@
 /**
  * Automated End-to-End Contract & Feature Verification
- * Run against a live stack: GATEWAY_URL=http://localhost:3001 npm run verify:e2e
+ * Run against a live stack: GATEWAY_URL=http://localhost:3003 npm run verify:e2e
  */
 
-const BASE = (process.env.GATEWAY_URL ?? 'http://localhost:3001').replace(/\/$/, '');
+const BASE = (process.env.GATEWAY_URL ?? 'http://localhost:3003').replace(/\/$/, '');
 
 function assert(cond: unknown, msg: string): void {
   if (!cond) throw new Error(`ASSERTION FAILED: ${msg}`);

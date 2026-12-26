@@ -3,10 +3,10 @@
  * and measures gateway overhead p50/p95/p99 (provider time excluded via X-Tomato-Gateway-Overhead-Ms).
  *
  * Usage:
- *   GATEWAY_URL=http://localhost:3001 CONCURRENCY=50 TOTAL_REQUESTS=150 npm run load-test
+ *   GATEWAY_URL=http://localhost:3003 CONCURRENCY=50 TOTAL_REQUESTS=150 npm run load-test
  */
 
-const GATEWAY_URL = (process.env.GATEWAY_URL ?? 'http://localhost:3001').replace(/\/$/, '');
+const GATEWAY_URL = (process.env.GATEWAY_URL ?? 'http://localhost:3003').replace(/\/$/, '');
 const CONCURRENCY = Number(process.env.CONCURRENCY ?? 50);
 const TOTAL_REQUESTS = Number(process.env.TOTAL_REQUESTS ?? 100);
 

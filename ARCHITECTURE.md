@@ -16,13 +16,13 @@ flowchart LR
     end
 
     subgraph DataPlane["Data Plane (Hot Path)"]
-        GW["Gateway Service\n(Fastify · :3001)\nAuth · RPM Lua · Budget\nPII (EN+HI) · Topics · Cache\nRouter · Circuit Breaker · Schema Repair"]
+        GW["Gateway Service\n(Fastify · :3003)\nAuth · RPM Lua · Budget\nPII (EN+HI) · Topics · Cache\nRouter · Circuit Breaker · Schema Repair"]
     end
 
     subgraph ControlPlane["Control & Ops Plane"]
-        CP["Control Plane API\n(Fastify · :3002)"]
+        CP["Control Plane API\n(Fastify · :3012)"]
         UI["Admin UI\n(React + Vite + Tailwind + Recharts)"]
-        MCP["MCP Server\n(Streamable HTTP & stdio · :3004)"]
+        MCP["MCP Server\n(Streamable HTTP & stdio · :3014)"]
     end
 
     subgraph AsyncPlane["Async Pipelines & Workers"]

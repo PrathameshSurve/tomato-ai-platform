@@ -32,15 +32,15 @@ export const config = {
     process.env.DATABASE_URL ?? 'postgresql://tomato:tomato_dev_pass@localhost:5432/tomato',
   redisUrl: process.env.REDIS_URL ?? 'redis://localhost:6379',
 
-  gatewayPort: intEnv('GATEWAY_PORT', 3001),
-  controlPlanePort: intEnv('CONTROL_PLANE_PORT', 3002),
-  refundAgentPort: intEnv('REFUND_AGENT_PORT', 3003),
-  mcpServerPort: intEnv('MCP_SERVER_PORT', 3004),
+  gatewayPort: intEnv('GATEWAY_PORT', 3003),
+  controlPlanePort: intEnv('CONTROL_PLANE_PORT', 3012),
+  refundAgentPort: intEnv('REFUND_AGENT_PORT', 3015),
+  mcpServerPort: intEnv('MCP_SERVER_PORT', 3014),
 
-  gatewayUrl: process.env.GATEWAY_URL ?? 'http://localhost:3001',
-  controlPlaneUrl: process.env.CONTROL_PLANE_URL ?? 'http://localhost:3002',
-  refundAgentUrl: process.env.REFUND_AGENT_URL ?? 'http://localhost:3003',
-  mcpServerUrl: process.env.MCP_SERVER_URL ?? 'http://localhost:3004',
+  gatewayUrl: process.env.GATEWAY_URL ?? 'http://localhost:3003',
+  controlPlaneUrl: process.env.CONTROL_PLANE_URL ?? 'http://localhost:3012',
+  refundAgentUrl: process.env.REFUND_AGENT_URL ?? 'http://localhost:3015',
+  mcpServerUrl: process.env.MCP_SERVER_URL ?? 'http://localhost:3014',
 
   jwtSecret: process.env.JWT_SECRET ?? 'tomato-dev-insecure-secret-change-in-prod',
   adminEmail: process.env.ADMIN_EMAIL ?? 'admin@tomato.ai',
